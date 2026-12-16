@@ -25,48 +25,77 @@ class ROSChoreography:
     
     def __init__(self):
         # Each step has: (linear.x, angular.z, qty_ticks_of_0.1s)
+        self.node = None
+        self.publisher = None
+        self.timer = None
+        self.dt = 0.05  # Timer period in seconds (20 Hz)
         self.step_index = 0
-        self.ticks = 0
+        self.step = [(0,0,0)]
+        self.elapsed = 0.0
+        self.pause_duration = 0.2  # Zero-velocity pause between steps (s)
 
     def initializeROSNode(self, rosNode):
         self.node = rosNode
         self.publisher = rosNode.create_publisher(Twist, '/commands/velocity', 10)
         self.timer = rosNode.create_timer(0.1, self.timer_callback)
 
-        rosNode.declare_parameter( 'distance', 10.0 )
+        rosNode.declare_parameter( 'distance', 0.3 )
         self.myRosParameter = rosNode.get_parameter('distance')
 
-        rosNode.declare_parameter( 'angle', 10.0 )
+        rosNode.declare_parameter( 'angle', 1.57 )
         self.myRosParameter = rosNode.get_parameter('angle')
 
-        rosNode.declare_parameter( 'linear_speed', 10.0 )
+        rosNode.declare_parameter( 'linear_speed', 0.4)
         self.myRosParameter = rosNode.get_parameter('linear_speed')
 
-        rosNode.declare_parameter( 'angular_speed', 10.0 )
+        rosNode.declare_parameter( 'angular_speed', 1.0 )
         self.myRosParameter = rosNode.get_parameter('angular_speed')
 
+        self.step = self._get_steps()
+
         return self
+
+    def _get_steps(self):
+        dist = float(self.node.get_parameter('distance').value)
+        ang = float(self.node.get_parameter('angle').value)
+        v_lin = abs(float(self.node.get_parameter('linear_speed').value))
+        w_ang = abs(float(self.node.get_parameter('angular_speed').value))
+
+        t_move = (dist / v_lin) if v_lin > 0.0 else 0.0
+        t_turn = (ang / w_ang) if w_ang > 0.0 else 0.0
+
+        # Sequence: forward, backward, turn left, turn right
+        return [
+            ( v_lin,  0.0,   t_move),  # Forward
+            (-v_lin,  0.0,   t_move),  # Backward
+            ( 0.0,    w_ang, t_turn),  # Turn left
+            ( 0.0,   -w_ang, t_turn),  # Turn right
+        ]
 
     def timer_callback(self):
         myVariable = self.myRosParameter.value
 
-        #vx, wz, max_ticks = self.steps[self.step_index]
+        vx, wz, duration = self.step[self.step_index]
 
-        #if self.ticks < max_ticks:
-        #    msg = Twist()
-        #    msg.linear.x = vx
-        #    msg.angular.z = wz
-        #    self.publisher.publish(msg)
-        #    self.ticks += 1
-        #else:
-        #    #Move next step
-        #    self.ticks = 0
-        #    self.step_index = (self.step_index + 1) % len(self.steps)
+        self.elapsed += self.dt
 
+        if self.elapsed < duration:
+            # Move at constant velocity during step duration
+            msg = Twist()
+            msg.linear.x = vx
+            msg.angular.z = wz
+            self.publisher.publish(msg)
+        elif self.elapsed < duration + self.pause_duration:
+            # Publish zero velocity between steps
+            self.publisher.publish(Twist())
+        else:
+            # Next step in infinite loop
+            self.elapsed = 0.0
+            self.step_index = (self.step_index + 1) % len(self.step)
 
 def runChoreography():
     rclpy.init()
-    aNode = rclpy.create_node("choreography_node")
+    aNode = rclpy.create_node("parametrized_choreography")
 
     choreo = ROSChoreography()
     choreo.initializeROSNode(aNode)
@@ -76,6 +105,7 @@ def runChoreography():
     except KeyboardInterrupt:
         pass
     finally:
+        choreo.publisher.publish(Twist())
         aNode.destroy_node()
         rclpy.shutdown()
 
