@@ -25,18 +25,18 @@ class ROSChoreography:
         # Each step has: (linear.x, angular.z, qty_ticks_of_0.1s)
         
         self.steps = [
-            #( 0.15,  0.0, 20),  # Forward
-            #(-0.15,  0.0, 20),  # Backward
-            #( 0.0,   1.0, 25),  # Turn left
-            #( 0.0,  -0.6, 25),  # Turn right
-            (0.15, 0.0, 20),  # Move forward 30 cm
-            (0.0,  1.0, 16),  # Turn left 90 deg
-            (0.15, 0.0, 20),  # Move forward 30 cm
-            (0.0,  1.0, 16),  # Turn left 90 deg
-            (0.15, 0.0, 20),  # Move forward 30 cm
-            (0.0,  1.0, 16),  # Turn left 90 deg
-            (0.15, 0.0, 20),  # Move forward 30 cm
-            (0.0,  1.0, 16),  # Turn left 90 deg
+            ( 0.15,  0.0, 20),  # Forward
+            (-0.15,  0.0, 20),  # Backward
+            ( 0.0,   1.0, 25),  # Turn left
+            ( 0.0,  -0.6, 25),  # Turn right
+            #(0.15, 0.0, 20),  # Move forward 30 cm
+            #(0.0,  1.0, 16),  # Turn left 90 deg
+            #(0.15, 0.0, 20),  # Move forward 30 cm
+            #(0.0,  1.0, 16),  # Turn left 90 deg
+            #(0.15, 0.0, 20),  # Move forward 30 cm
+            #(0.0,  1.0, 16),  # Turn left 90 deg
+            #(0.15, 0.0, 20),  # Move forward 30 cm
+            #(0.0,  1.0, 16),  # Turn left 90 deg
         ]
         self.step_index = 0
         self.ticks = 0

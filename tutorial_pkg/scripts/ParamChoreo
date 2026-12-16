@@ -1,0 +1,84 @@
+#!/usr/bin/python3
+import rclpy
+from rclpy.node import Node
+from geometry_msgs.msg import Twist
+
+
+def infiniteChore():
+    # Initialize ROS node with ROS client
+    rclpy.init()
+    rosNode= Node( "myParameters")
+
+    # Node Parameters : 
+    rosNode.declare_parameter( 'my_parameter', 'robot' )
+
+    aProgramVariable= rosNode.get_parameter( 'my_parameter' ).value
+
+    # Start infinite loop   
+    rclpy.spin(aNode)
+
+    # Clean everything and switch the light off
+    aNode.destroy_node()
+    rclpy.shutdown()
+
+class ROSChoreography:
+    
+    def __init__(self):
+        # Each step has: (linear.x, angular.z, qty_ticks_of_0.1s)
+        self.step_index = 0
+        self.ticks = 0
+
+    def initializeROSNode(self, rosNode):
+        self.node = rosNode
+        self.publisher = rosNode.create_publisher(Twist, '/commands/velocity', 10)
+        self.timer = rosNode.create_timer(0.1, self.timer_callback)
+
+        rosNode.declare_parameter( 'distance', 10.0 )
+        self.myRosParameter = rosNode.get_parameter('distance')
+
+        rosNode.declare_parameter( 'angle', 10.0 )
+        self.myRosParameter = rosNode.get_parameter('angle')
+
+        rosNode.declare_parameter( 'linear_speed', 10.0 )
+        self.myRosParameter = rosNode.get_parameter('linear_speed')
+
+        rosNode.declare_parameter( 'angular_speed', 10.0 )
+        self.myRosParameter = rosNode.get_parameter('angular_speed')
+
+        return self
+
+    def timer_callback(self):
+        myVariable = self.myRosParameter.value
+
+        #vx, wz, max_ticks = self.steps[self.step_index]
+
+        #if self.ticks < max_ticks:
+        #    msg = Twist()
+        #    msg.linear.x = vx
+        #    msg.angular.z = wz
+        #    self.publisher.publish(msg)
+        #    self.ticks += 1
+        #else:
+        #    #Move next step
+        #    self.ticks = 0
+        #    self.step_index = (self.step_index + 1) % len(self.steps)
+
+
+def runChoreography():
+    rclpy.init()
+    aNode = rclpy.create_node("choreography_node")
+
+    choreo = ROSChoreography()
+    choreo.initializeROSNode(aNode)
+
+    try:
+        rclpy.spin(aNode)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        aNode.destroy_node()
+        rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    runChoreography()

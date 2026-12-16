@@ -1,0 +1,26 @@
+#!/usr/bin/python3
+import rclpy
+from rclpy.node import Node
+from geometry_msgs.msg import Twist
+
+
+def infiniteChore():
+    # Initialize ROS node with ROS client
+    rclpy.init()
+    rosNode= Node( "myOneParameterNode" )
+
+    # Node Parameters : 
+    rosNode.declare_parameter( 'my_parameter', 'robot' )
+    aProgramVariable= rosNode.get_parameter( 'my_parameter' ).value
+
+    print( f"> Parameter value: {aProgramVariable}" )
+
+    # Start infinite loop
+    rclpy.spin(rosNode)
+
+    # Clean everything and switch the light off
+    rosNode.destroy_node()
+    rclpy.shutdown()
+
+if __name__ == "__main__":
+    infiniteChore()
