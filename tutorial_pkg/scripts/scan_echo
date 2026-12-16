@@ -1,37 +1,44 @@
 #!/usr/bin/python3
+import math
 import rclpy
 from rclpy.node import Node
-from sensor_msgs.msg import LaserScan
-from sensor_msgs.msg import PointCloud2
+from sensor_msgs.msg import LaserScan, PointCloud2
 from sensor_msgs_py import point_cloud2
 
-
 rosNode = None
-
+aPublisher = None
 
 def scan_callback(scanMsg):
-    global rosNode
-    num_ranges = len(scanMsg.ranges)
-    rosNode.get_logger().info(
-        f"header: {scanMsg.header} | ranges count: {num_ranges}"
-    )
+    global rosNode, aPublisher
 
-    obstacles= []
-    angle= scanMsg.angle_min
-    for aDistance in scanMsg.ranges :
-        if 0.1 < aDistance and aDistance < 5.0 :
-            aPoint= [
+    obstacles = []
+    angle = scanMsg.angle_min
+
+    for aDistance in scanMsg.ranges:
+        if 0.1 < aDistance and aDistance < 5.0:
+            aPoint = [
                 math.cos(angle) * aDistance,
-                math.sin(angle) * aDistance
+                math.sin(angle) * aDistance,
             ]
             obstacles.append(aPoint)
-        angle+= scanMsg.angle_increment
+        angle += scanMsg.angle_increment
+
+    sample = [[round(p[0], 2), round(p[1], 2)] for p in obstacles[10:20]]
+    rosNode.get_logger().info(f" obs({len(obstacles)}) ...{sample}...")
+
+    if aPublisher is not None:
+        points = [[p[0], p[1], 0.0] for p in obstacles]
+        cloud = point_cloud2.create_cloud_xyz32(scanMsg.header, points)
+        aPublisher.publish(cloud)
+
 
 def main(args=None):
-    global rosNode
+    global rosNode, aPublisher
     rclpy.init(args=args)
     rosNode = Node('scan_echo')
+
     rosNode.create_subscription(LaserScan, 'scan', scan_callback, 10)
+    aPublisher = rosNode.create_publisher(PointCloud2, 'cloud', 10)
 
     try:
         rclpy.spin(rosNode)
