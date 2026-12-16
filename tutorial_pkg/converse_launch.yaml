@@ -5,3 +5,11 @@ launch:
     - node:
         pkg: "tutorial_pkg"
         exec: "listener"
+    - node: 
+        pkg: turtlesim
+        exec: turtlesim_node
+        name: orange_simu
+        param:
+        - { name: "background_r", value: 100 }
+        - { name: "background_g", value: 60 }
+        - { name: "background_b", value: 0 }

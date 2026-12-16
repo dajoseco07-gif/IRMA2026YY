@@ -4,44 +4,79 @@ from rclpy.node import Node
 from geometry_msgs.msg import Twist
 
 
-def infiniteMove():
+def infiniteChore():
     # Initialize ROS node with ROS client
     rclpy.init()
-    aNode= Node( "infMove" )
+    aNode= Node( "infChore" )
 
-    move = ROSMove()
-    move.initializeROSNode( aNode )
+    chore = ROSChore()
+    chore.initializeROSNode( aNode )
 
-    # Start infinite loop
+    # Start infinite loop   
     rclpy.spin(aNode)
 
     # Clean everything and switch the light off
     aNode.destroy_node()
     rclpy.shutdown()
 
-class ROSMove:
+class ROSChoreography:
 
     def __init__(self):
-        self._i = 0
+        # Each step has: (linear.x, angular.z, qty_ticks_of_0.1s)
+        
+        self.steps = [
+            #( 0.15,  0.0, 20),  # Forward
+            #(-0.15,  0.0, 20),  # Backward
+            #( 0.0,   1.0, 25),  # Turn left
+            #( 0.0,  -0.6, 25),  # Turn right
+            (0.15, 0.0, 20),  # Move forward 30 cm
+            (0.0,  1.0, 16),  # Turn left 90 deg
+            (0.15, 0.0, 20),  # Move forward 30 cm
+            (0.0,  1.0, 16),  # Turn left 90 deg
+            (0.15, 0.0, 20),  # Move forward 30 cm
+            (0.0,  1.0, 16),  # Turn left 90 deg
+            (0.15, 0.0, 20),  # Move forward 30 cm
+            (0.0,  1.0, 16),  # Turn left 90 deg
+        ]
+        self.step_index = 0
+        self.ticks = 0
 
     def initializeROSNode(self, rosNode):
-        self._publisher= rosNode.create_publisher( Twist, '/commands/velocity', 10 )
-        self._timer = rosNode.create_timer(0.5, self.timer_callback)
+        self.node = rosNode
+        self.publisher = rosNode.create_publisher(Twist, '/commands/velocity', 10)
+        self.timer = rosNode.create_timer(0.1, self.timer_callback)
         return self
 
     def timer_callback(self):
-        velocity = Twist()
-        # Feed Twist velocity values
-        velocity.linear.x = 0.5
-        velocity.angular.z = 0.2    
-        # Publish 
-        self._publisher.publish(velocity)
-        
+        vx, wz, max_ticks = self.steps[self.step_index]
 
-# Execute the function.
+        if self.ticks < max_ticks:
+            msg = Twist()
+            msg.linear.x = vx
+            msg.angular.z = wz
+            self.publisher.publish(msg)
+            self.ticks += 1
+        else:
+            #Move next step
+            self.ticks = 0
+            self.step_index = (self.step_index + 1) % len(self.steps)
+
+
+def runChoreography():
+    rclpy.init()
+    aNode = rclpy.create_node("choreography_node")
+
+    choreo = ROSChoreography()
+    choreo.initializeROSNode(aNode)
+
+    try:
+        rclpy.spin(aNode)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        aNode.destroy_node()
+        rclpy.shutdown()
+
+
 if __name__ == "__main__":
-    infiniteMove()
-
-
-
-print("test_move :: START...")  
+    runChoreography()
